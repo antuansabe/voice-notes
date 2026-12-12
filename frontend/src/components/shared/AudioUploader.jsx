@@ -34,25 +34,25 @@ const AudioUploader = ({ onFileSelect }) => {
   const handleFileSelection = (file) => {
     // Validar tipo de archivo
     const validTypes = ['audio/wav', 'audio/mpeg', 'audio/mp3', 'audio/ogg', 'audio/x-m4a'];
-    const validExtensions = ['.wav', '.mp3', '.m4a', '.ogg', '.flac'];
+    const validExtensions = ['.wav', '.mp3', '.m4a', '.ogg', '.flac', '.webm'];
     
     const isValidType = validTypes.some(type => file.type.includes(type));
     const isValidExtension = validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
     
-    if (!isValidType && !isValidExtension) {
+    if (!isValidExtension || (!isValidType && file.type && !file.type.startsWith("audio/"))) {
       alert('Por favor selecciona un archivo de audio válido (WAV, MP3, M4A, OGG, FLAC)');
       return;
     }
 
-    // Validar tamaño (50MB max)
-    const maxSize = 50 * 1024 * 1024; // 50MB
+    // Validar tamaño (49 MB max)
+    const maxSize = 49 * 1024 * 1024; // 49 MB
     if (file.size > maxSize) {
-      alert('El archivo es muy grande. Máximo 50MB.');
+      alert('El archivo es muy grande. Máximo 49 MB.');
       return;
     }
 
     setSelectedFile(file);
-    onFileSelect(file);
+
   };
 
   const handleClick = () => {
@@ -61,7 +61,7 @@ const AudioUploader = ({ onFileSelect }) => {
 
   return (
     <div className="audio-uploader">
-      <div
+      <div role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();handleClick()}}}
         className={`drop-zone ${isDragging ? 'dragging' : ''}`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -72,7 +72,7 @@ const AudioUploader = ({ onFileSelect }) => {
           type="file"
           ref={fileInputRef}
           onChange={handleFileInput}
-          accept=".wav,.mp3,.m4a,.ogg,.flac,audio/*"
+          accept=".wav,.mp3,.m4a,.ogg,.flac,.webm,audio/*"
           style={{ display: 'none' }}
         />
         
@@ -93,6 +93,7 @@ const AudioUploader = ({ onFileSelect }) => {
           )}
         </div>
       </div>
+      {selectedFile && <button onClick={()=>onFileSelect(selectedFile)}>Enviar a transcribir</button>}
     </div>
   );
 };

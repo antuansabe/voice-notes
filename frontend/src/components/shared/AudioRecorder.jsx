@@ -6,6 +6,10 @@ const AudioRecorder = ({ onRecordingComplete }) => {
   const [recordingTime, setRecordingTime] = useState(0);
   const [audioURL, setAudioURL] = useState(null);
   
+  const fileRef = useRef(null);
+  const generation = useRef(0);
+  const starting = useRef(false);
+  useEffect(()=>()=>{ if(audioURL) URL.revokeObjectURL(audioURL); },[audioURL]);
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
   const timerRef = useRef(null);
@@ -13,6 +17,8 @@ const AudioRecorder = ({ onRecordingComplete }) => {
 
   useEffect(() => {
     return () => {
+      generation.current++;
+      if(mediaRecorderRef.current) mediaRecorderRef.current.onstop=null;
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
       }
@@ -23,8 +29,12 @@ const AudioRecorder = ({ onRecordingComplete }) => {
   }, []);
 
   const startRecording = async () => {
+    if (starting.current) return;
+    starting.current=true;
+    const id=++generation.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if(id!==generation.current){stream.getTracks().forEach(t=>t.stop());return}
       streamRef.current = stream;
       
       const mediaRecorder = new MediaRecorder(stream);
@@ -38,14 +48,12 @@ const AudioRecorder = ({ onRecordingComplete }) => {
       };
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: 'audio/wav' });
-        const url = URL.createObjectURL(blob);
-        setAudioURL(url);
-        
-        const file = new File([blob], `recording_${Date.now()}.wav`, { 
-          type: 'audio/wav' 
-        });
-        onRecordingComplete(file);
+        if(id!==generation.current)return;
+        const type=mediaRecorder.mimeType || chunksRef.current[0]?.type || 'audio/webm';
+        const ext=type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':type.includes('wav')?'wav':'webm';
+        const file=new File(chunksRef.current,'nota.'+ext,{type});
+        fileRef.current=file;
+        setAudioURL(URL.createObjectURL(file));
       };
 
       mediaRecorder.start();
@@ -56,10 +64,10 @@ const AudioRecorder = ({ onRecordingComplete }) => {
         setRecordingTime(prev => prev + 1);
       }, 1000);
 
-    } catch (error) {
-      console.error('Error al acceder al micrófono:', error);
-      alert('No se pudo acceder al micrófono. Por favor verifica los permisos.');
-    }
+    } catch {
+      streamRef.current?.getTracks().forEach(t=>t.stop());
+      if(id===generation.current) alert('No se pudo abrir el micrófono. Revisa los permisos o sube un audio.');
+    } finally { starting.current=false; }
   };
 
   const pauseRecording = () => {
@@ -153,7 +161,7 @@ const AudioRecorder = ({ onRecordingComplete }) => {
               <audio controls src={audioURL} className="audio-preview" />
             )}
 
-            <div className="recorder-actions">
+            <div className="recorder-actions"><button onClick={()=>onRecordingComplete(fileRef.current)}>Enviar a transcribir</button>
               <button onClick={resetRecording} className="action-button secondary">
                 🔄 Grabar de nuevo
               </button>

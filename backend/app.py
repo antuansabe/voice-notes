@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from werkzeug.utils import secure_filename
 from werkzeug.exceptions import NotFound
 import time
+from uuid import uuid4
 
 # Importar servicios
 from services.speech_service import SpeechService
@@ -15,6 +16,13 @@ from services.pdf_service import PDFService
 load_dotenv()
 
 app = Flask(__name__)
+
+@app.after_request
+def private_response(response):
+    response.headers['Cache-Control'] = 'no-store'
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    return response
+
 CORS(app, origins=[*['https://ia-voicess.vercel.app', 'http://localhost:5173', 'http://localhost:3000'], *[origin.strip() for origin in os.getenv('FRONTEND_URL', '').split(',') if origin.strip()]])
 
 # Configuración
@@ -49,7 +57,7 @@ except Exception as e:
     pdf_service = None
 
 # Formatos de audio permitidos
-ALLOWED_EXTENSIONS = {'wav', 'mp3', 'ogg', 'm4a', 'flac'}
+ALLOWED_EXTENSIONS = {'wav', 'mp3', 'ogg', 'm4a', 'flac', 'webm'}
 
 def allowed_file(filename):
     """Verificar si el archivo tiene una extensión permitida"""
@@ -108,7 +116,7 @@ def transcribe():
         
         # Guardar archivo temporalmente
         timestamp = int(time.time())
-        filename = secure_filename(f"{timestamp}_{file.filename}")
+        filename = uuid4().hex + "." + file.filename.rsplit(".", 1)[1].lower()
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
         file.save(filepath)
         
@@ -135,12 +143,12 @@ def transcribe():
         else:
             return jsonify({
                 "success": False,
-                "error": result['error']
+                "error": "No se pudo completar el análisis"
             }), 500
             
     except Exception as e:
         print(f"[ERROR] /transcribe: {str(e)}")
-        return jsonify({"error": f"Error: {str(e)}"}), 500
+        return jsonify({"error": "No se pudo procesar la solicitud"}), 500
 
 @app.route('/analyze', methods=['POST'])
 def analyze():
@@ -172,7 +180,7 @@ def analyze():
         
         # Guardar archivo
         timestamp = int(time.time())
-        filename = secure_filename(f"{timestamp}_{file.filename}")
+        filename = uuid4().hex + "." + file.filename.rsplit(".", 1)[1].lower()
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
         file.save(filepath)
         
@@ -192,7 +200,7 @@ def analyze():
         if not transcription_result['success']:
             return jsonify({
                 "success": False,
-                "error": transcription_result['error'],
+                "error": "No se pudo completar el análisis",
                 "step": "transcription"
             }), 500
         
@@ -206,7 +214,7 @@ def analyze():
         if not summary_result['success']:
             return jsonify({
                 "success": False,
-                "error": summary_result['error'],
+                "error": "No se pudo completar el análisis",
                 "step": "summarization",
                 "transcription": transcription_result['text']
             }), 500
@@ -229,7 +237,7 @@ def analyze():
         print(f"[ERROR] /analyze: {str(e)}")
         return jsonify({
             "success": False,
-            "error": f"Error: {str(e)}"
+            "error": "No se pudo procesar la solicitud"
         }), 500
 
 @app.route('/export-pdf', methods=['POST'])
@@ -268,14 +276,14 @@ def export_pdf():
         else:
             return jsonify({
                 "success": False,
-                "error": result['error']
+                "error": "No se pudo completar el análisis"
             }), 500
             
     except Exception as e:
         print(f"[ERROR] /export-pdf: {str(e)}")
         return jsonify({
             "success": False,
-            "error": f"Error: {str(e)}"
+            "error": "No se pudo procesar la solicitud"
         }), 500
 
 @app.route('/download-pdf/<filename>', methods=['GET'])
@@ -296,7 +304,7 @@ def download_pdf(filename):
         return jsonify({"error": "Archivo no encontrado"}), 404
     except Exception as e:
         print(f"[ERROR] /download-pdf: {str(e)}")
-        return jsonify({"error": f"Error: {str(e)}"}), 500
+        return jsonify({"error": "No se pudo procesar la solicitud"}), 500
 
 if __name__ == '__main__':
     print("\n[*] Iniciando VoiceNotes.AI Backend...")
