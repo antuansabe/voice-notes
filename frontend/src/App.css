@@ -28,3 +28,10 @@
 .notes audio{max-width:100%}.notes .print{display:none}
 @media(max-width:760px){.studio{grid-template-columns:1fr;gap:28px;padding:40px 0}.wave{height:70px}.notes button{padding:12px 15px;font-size:15px}.notes nav{gap:3px}.notes nav button{padding:10px 8px;font-size:14px}.notes header{min-height:72px}}
 @media print{.notes header,.notes button,.notes textarea,.notes nav{display:none}.notes .print{display:block;white-space:pre-wrap}.notes article{padding:0;margin:0}body{background:white;color:black}}
+
+.notebook label,.notebook input{display:block;width:100%;margin:16px 0 6px}
+.notebook label{font-weight:600}
+.notebook input,.notebook textarea{font:400 16px/1.5 system-ui;border:1px solid #98bab4;border-radius:12px;background:white;color:#163b36;padding:12px;margin-top:6px}
+.local-audio{display:flex;align-items:center;flex-wrap:wrap;gap:15px;margin:16px 0}
+.local-audio a{font-weight:600;color:#165d52;text-underline-offset:4px}
+@media print{.notes .local-audio{display:none}}

@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 
-const AudioUploader = ({ onFileSelect }) => {
+const AudioUploader = ({ onFileSelect, live }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const fileInputRef = useRef(null);
@@ -82,7 +82,7 @@ const AudioUploader = ({ onFileSelect }) => {
             <>
               <p className="primary-text">✓ {selectedFile.name}</p>
               <p className="secondary-text">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
-              <div className="formats-text">Listo para procesar</div>
+              <div className="formats-text">Audio seleccionado</div>
             </>
           ) : (
             <>
@@ -93,7 +93,7 @@ const AudioUploader = ({ onFileSelect }) => {
           )}
         </div>
       </div>
-      {selectedFile && <button onClick={()=>onFileSelect(selectedFile)}>Enviar a transcribir</button>}
+      {selectedFile && <button onClick={()=>onFileSelect(selectedFile)}>{live?'Enviar a transcribir':'Escuchar y tomar notas'}</button>}
     </div>
   );
 };

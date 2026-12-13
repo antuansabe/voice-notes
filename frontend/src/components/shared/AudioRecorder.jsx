@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 
-const AudioRecorder = ({ onRecordingComplete }) => {
+const AudioRecorder = ({ onRecordingComplete, live }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
@@ -161,7 +161,7 @@ const AudioRecorder = ({ onRecordingComplete }) => {
               <audio controls src={audioURL} className="audio-preview" />
             )}
 
-            <div className="recorder-actions"><button onClick={()=>onRecordingComplete(fileRef.current)}>Enviar a transcribir</button>
+            <div className="recorder-actions"><button onClick={()=>onRecordingComplete(fileRef.current)}>{live?'Enviar a transcribir':'Escuchar y tomar notas'}</button>
               <button onClick={resetRecording} className="action-button secondary">
                 🔄 Grabar de nuevo
               </button>
