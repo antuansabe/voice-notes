@@ -32,7 +32,8 @@ class SpeechService:
             # Formato: mono, 16kHz, 16-bit PCM
             command = [
                 'ffmpeg',
-                '-i', audio_file_path,
+                '-nostdin', '-protocol_whitelist', 'file,pipe',
+                '-i', audio_file_path, '-vn',
                 '-acodec', 'pcm_s16le',  # 16-bit PCM
                 '-ac', '1',               # Mono
                 '-ar', '16000',           # 16kHz
